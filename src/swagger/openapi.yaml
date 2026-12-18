@@ -1,0 +1,851 @@
+openapi: 3.0.0
+
+info:
+  title: API Documentation
+  version: 1.0.0
+  description: Production-ready API Documentation
+  contact:
+    name: API Support
+
+servers:
+  - url: http://localhost:3001/api/v1
+    description: Local development server
+  - url: https://project-hub-server-xntc.onrender.com
+    description: Production server
+
+tags:
+  - name: Auth
+  - name: Users
+  - name: Collections
+  - name: Projects
+  - name: Payments
+
+paths:
+  # ---------- AUTH ----------
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login user
+      description: Authenticate user and return JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+              example:
+                email: user@app.com
+                password: "123456"
+      responses:
+        200:
+          $ref: "#/components/responses/SuccessAuth"
+        400:
+          $ref: "#/components/responses/BadRequest"
+
+  # ---------- USERS ----------
+
+  # ---------- COLLECTIONS ----------
+  /collections:
+    get:
+      tags: [Collections]
+      summary: Get all collections
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: List of collections
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collections:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Collection"
+
+    post:
+      tags: [Collections]
+      summary: Create collection
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionCreate"
+      responses:
+        201:
+          description: Collection created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+
+  /collections/{id}:
+    get:
+      tags: [Collections]
+      summary: Get collection by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Single collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+        404:
+          description: Collection not found
+    patch:
+      tags: [Collections]
+      summary: Update collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionUpdate"
+      responses:
+        200:
+          description: Collection updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+    delete:
+      tags: [Collections]
+      summary: Delete collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Collection deleted
+
+  # ---------- PROJECTS ----------
+  /projects:
+    get:
+      tags: [Projects]
+      summary: Get all projects
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Project"
+    post:
+      tags: [Projects]
+      summary: Create project
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        201:
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}/request:
+    post:
+      tags: [Projects]
+      summary: Request an unavailable project
+      description: Submit a project request without authentication. Requests are expected to be handled within 48 hours.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the unavailable project
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequestCreate"
+            example:
+              email: requester@example.com
+              message: Please let me know when this project becomes available.
+      responses:
+        201:
+          description: Project request submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  request:
+                    $ref: "#/components/schemas/ProjectRequest"
+                  message:
+                    type: string
+        400:
+          $ref: "#/components/responses/BadRequest"
+        404:
+          description: Project not found
+        409:
+          description: Project is currently available
+
+  /projects/{id}:
+    get:
+      tags: [Projects]
+      summary: Get project by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Single project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        404:
+          description: Project not found
+    patch:
+      tags: [Projects]
+      summary: Update project
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        200:
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      tags: [Projects]
+      summary: Delete project
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Project deleted
+  /payments/initialize:
+    post:
+      tags: [Payments]
+      summary: Initialize a payment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInitializeRequest"
+      responses:
+        201:
+          description: Payment initialized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                  authorizationUrl:
+                    type: string
+                  message:
+                    type: string
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+
+  /payments/verify/{reference}:
+    get:
+      tags: [Payments]
+      summary: Verify a payment by reference
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Payment verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                  flutterwaveData:
+                    type: object
+                  message:
+                    type: string
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        404:
+          description: Payment not found
+
+  /payments:
+    get:
+      tags: [Payments]
+      summary: Get current user's payments
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: List of user payments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  payments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Payment"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Get all users (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        200:
+          $ref: "#/components/responses/UserList"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+            example:
+              name: John Doe
+              email: johndoe@app.com
+              password: "123456"
+      responses:
+        201:
+          $ref: "#/components/responses/UserSingle"
+
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get user by ID (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          $ref: "#/components/responses/UserSingle"
+        404:
+          description: User not found
+    patch:
+      tags: [Users]
+      summary: Update user (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        200:
+          $ref: "#/components/responses/UserSingle"
+    delete:
+      tags: [Users]
+      summary: Delete user (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: User deleted
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          $ref: "#/components/responses/UserSingle"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 10
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      example:
+        email: user@app.com
+        password: "123456"
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          description: MongoDB user ID
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          description: Hashed password value returned by the current API
+        role:
+          type: string
+          enum: [admin, user]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UserCreate:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      example:
+        name: John Doe
+        email: johndoe@app.com
+        password: "123456"
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        isActive:
+          type: boolean
+        role:
+          type: string
+          enum: [admin, user]
+      example:
+        name: John Doe
+        email: johndoe@app.com
+        password: "123456"
+        isActive: true
+        role: user
+
+    Collection:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+      example:
+        _id: "60c72b2f9b1e8e001c8e4b8b"
+        name: My Collection
+
+    CollectionCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+      example:
+        name: My Collection
+
+    CollectionUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+      example:
+        name: Updated Collection
+
+    Project:
+      type: object
+      properties:
+        _id:
+          type: string
+        title:
+          type: string
+        driveUrl:
+          type: string
+        collections:
+          type: array
+          items:
+            type: string
+      example:
+        _id: "60c72b2f9b1e8e001c8e4b8c"
+        title: Project X
+        driveUrl: "https://drive.google.com/xyz"
+        collections: ["collection1", "collection2"]
+
+    ProjectCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+        driveUrl:
+          type: string
+          description: Optional URL if the file was already uploaded externally
+        collections:
+          type: array
+          items:
+            type: string
+        document:
+          type: string
+          format: binary
+          description: PDF, DOC, or DOCX file upload (maximum 10 MB)
+        isAvailable:
+          type: boolean
+      example:
+        title: Project X
+        driveUrl: "https://drive.google.com/xyz"
+        collections: ["collection1", "collection2"]
+
+    ProjectUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+        driveUrl:
+          type: string
+          description: Optional URL if the file was already uploaded externally
+        collections:
+          type: array
+          items:
+            type: string
+        document:
+          type: string
+          format: binary
+          description: Optional PDF, DOC, or DOCX replacement file (maximum 10 MB)
+      example:
+        title: Updated Project
+        driveUrl: "https://drive.google.com/updated"
+        collections: ["collection1"]
+
+    ProjectRequest:
+      type: object
+      properties:
+        _id:
+          type: string
+        project:
+          type: string
+        email:
+          type: string
+          format: email
+        message:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, resolved, expired]
+        expectedBy:
+          type: string
+          format: date-time
+        adminNotified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectRequestCreate:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+        message:
+          type: string
+          maxLength: 1000
+          description: Optional message explaining the request
+
+    Payment:
+      type: object
+      properties:
+        _id:
+          type: string
+        user:
+          type: string
+        email:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        reference:
+          type: string
+        accessCode:
+          type: string
+          nullable: true
+        authorizationUrl:
+          type: string
+          nullable: true
+        channel:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, success, failed, abandoned]
+        metadata:
+          type: object
+          nullable: true
+        provider:
+          type: string
+        rawResponse:
+          type: object
+          nullable: true
+      example:
+        _id: "60c72b2f9b1e8e001c8e4b8d"
+        user: "60c72b2f9b1e8e001c8e4b8a"
+        email: user@app.com
+        amount: 2500
+        currency: NGN
+        reference: script_selling_8b5a1dc4f75dfcbb9ece7c3a
+        authorizationUrl: "https://checkout.flutterwave.com/abc123"
+        channel: "card"
+        status: pending
+        provider: flutterwave
+
+    PaymentInitializeRequest:
+      type: object
+      required: [email, amount]
+      properties:
+        email:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          default: NGN
+        name:
+          type: string
+        redirect_url:
+          type: string
+        callback_url:
+          type: string
+          description: Alias for redirect_url
+        metadata:
+          type: object
+      example:
+        email: user@app.com
+        name: John Doe
+        amount: 2500
+        currency: NGN
+        redirect_url: http://localhost:3000/payments/callback
+        metadata:
+          projectId: "project_123"
+
+  responses:
+    SuccessAuth:
+      description: Successful authentication
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              token:
+                type: string
+              user:
+                $ref: "#/components/schemas/User"
+          example:
+            success: true
+            token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYwYzcyYjJmOWIxZThlMDAxYzhlNGI4YSIsImlhdCI6MTYyMzQ1NjAwMH0.sflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+            user:
+              _id: "60c72b2f9b1e8e001c8e4b8a"
+              name: John Doe
+              email: johndoe@app.com
+              isActive: true
+              role: user
+
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    UserSingle:
+      description: Single user response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/User"
+
+    UserList:
+      description: User list response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              users:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+              total:
+                type: integer
+              page:
+                type: integer
+              limit:
+                type: integer
