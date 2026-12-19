@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-config({ path: new URL("../../.env", import.meta.url).pathname });
+config();
 
 import express from "express";
 import cors from "cors";
@@ -31,7 +31,7 @@ app.use(`${apiBase}/collections`, collectionRoutes);
 
 // Start the server only if this file is run directly (not imported)
 if (require.main === module) {
-  const port = process.env.AUTH_PORT || 3001;
+  const port = process.env.PORT || process.env.AUTH_PORT || 3001;
   databaseConnection.then(() => {
     app.listen(port, () => {
       console.log(` running on port ${port}`);
